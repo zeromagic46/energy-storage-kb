@@ -1,0 +1,16 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ---- 临时/备份 ----
+*.bak
+*.bak_*
+*~
+
+# ---- OS / 编辑器 ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
