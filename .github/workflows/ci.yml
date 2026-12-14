@@ -21,6 +21,24 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
+      - name: Validate data/provinces.json and docs/index.html
+        run: |
+          python - <<'EOF'
+          import json, pathlib, sys
+          provs = json.loads(pathlib.Path("data/provinces.json").read_text(encoding="utf-8"))
+          items = provs.get("provinces", [])
+          assert len(items) >= 15, f"Expected >= 15 provinces, got {len(items)}"
+          ids = set()
+          for p in items:
+              for k in ("id", "name", "status", "mechanism", "capacity_tariff", "discharge_comp_rate", "peak_duration_h", "source_url"):
+                  assert k in p, f"Missing key {k} in {p}"
+              assert p["id"] not in ids, f"Duplicate province id {p['id']}"
+              ids.add(p["id"])
+          html = pathlib.Path("docs/index.html").read_text(encoding="utf-8")
+          assert "<h1" in html and "energy-storage-kb" in html.lower(), "docs/index.html sanity check failed"
+          print(f"Validated {len(items)} provinces and docs/index.html.")
+          EOF
+
       - name: Check Markdown files (no duplicate H1, LF endings)
         run: |
           python - <<'EOF'

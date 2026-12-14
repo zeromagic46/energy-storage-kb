@@ -25,45 +25,57 @@
 
 ```
 SKILL.md                      Skill 入口：何时触发、如何使用
+data/
+  provinces.json              15 省容量电价/可靠容量补偿结构化数据（单一事实源）
 references/
-  economic_models.md          LCOS/LCOE 公式与明细、典型参数区间、敏感性瀑布、
-                              容量配置、峰谷套利、IRR 标杆
-  policies_market.md          国家政策脉络、各省容量补偿标准、现货/辅助服务/
-                              两部制电价机制、收益三维模型、概念速查
+  economic_models.md          LCOS/LCOE 公式与明细、2026H2 设备与 EPC 区间、敏感性瀑布、
+                              容量配置、峰谷套利与系统运行费、IRR 标杆
+  policies_market.md          国家政策脉络、15 省容量电价/补偿标准、现货/辅助服务/
+                              两部制与可靠容量机制、收益三维模型、概念速查
 scripts/
-  storage_calc.py             投资测算 CLI/模块：投资预算(Capex拆分)、LCOS(折现)、
-                              峰谷套利收益、容量补偿收益、IRR 与回收期
+  storage_calc.py             投资测算 CLI/模块：预算、双口径 LCOS、峰谷套利、容量电价/放电补偿、
+                              税前/税后/资本金 IRR、回收期与单因素敏感性分析
 docs/
+  index.html                  零依赖交互式 Web UI（15 省政策对比 + 实时收益测算 + 龙卷风敏感性图）
   政策核对记录.md              每次政策数据核对的结果与差异追溯
 ```
+
+## 交互式 Web UI（无需后端，浏览器直接打开）
+
+- 本地直接双击打开 [docs/index.html](docs/index.html)（或通过 GitHub Pages 访问），内置 15 省容量电价一键预设、实时现金流/收益结构/龙卷风敏感性 SVG 图表，算法与 `scripts/storage_calc.py` 保持 100% 同源，并支持一键复制等效 CLI 命令与导出 CSV/JSON。
 
 ## 直接使用测算脚本（不依赖 Claude）
 
 `scripts/storage_calc.py` 是独立的 Python 脚本，只用标准库，可单独运行：
 
 ```bash
+# 查看内置 15 省容量电价/补偿预设
+python scripts/storage_calc.py provinces
+
 # 投资预算
-python scripts/storage_calc.py budget --power 100 --duration 4 --unit-cost 0.85
+python scripts/storage_calc.py budget --power 100 --duration 4 --unit-cost 0.90
 
-# 一体化测算：预算 + LCOS + 收益分项 + IRR + 回收期
+# 一体化测算（按省份一键预设：支持容量电价 + 顶峰折算 + 系统运行费 + 税前/税后/资本金 IRR + 敏感性）
 python scripts/storage_calc.py evaluate \
-  --power 100 --duration 4 --unit-cost 0.85 \
-  --cycles 330 --rte 0.90 --wacc 0.07 \
-  --peak-price 0.45 --charge-price 0.25 \
-  --capacity-comp-rate 0.28 --ancillary 2000
+  --power 100 --duration 4 --unit-cost 0.90 \
+  --province gansu --cycles 330 --rte 0.88 --wacc 0.07 \
+  --peak-price 0.65 --charge-price 0.25 --system-fee 0.05 \
+  --ancillary 1000 --sensitivity
 
-# 单项测算：lcos / arbitrage / capacity
-python scripts/storage_calc.py lcos --help
+# 单项测算：lcos / arbitrage / capacity / sensitivity
+python scripts/storage_calc.py capacity --power 100 --duration 4 --province liaoning
 ```
 
-> 上例的 `--capacity-comp-rate 0.28` 取内蒙古 2026 年放电量补偿标准，仅作演示。
-> 实际测算请代入项目所在省的当期标准（见 `references/policies_market.md`）。
-> 脚本该参数默认值为 `0`，不会替你假设任何补偿收益。
+> 省份预设数据来自 `data/provinces.json`（截至 **2026-12-14**）。不指定 `--province` 时，
+> `--capacity-tariff` 与 `--capacity-comp-rate` 默认均为 `0`，不会替你假设任何补偿收益。
 
 也可作为模块导入：
 
 ```python
-from scripts.storage_calc import investment_budget, lcos, project_cashflow, compute_irr
+from scripts.storage_calc import (
+    investment_budget, lcos, capacity_tariff_revenue,
+    project_cashflow, after_tax_cashflow, equity_cashflow, compute_irr,
+)
 ```
 
 默认参数取自 `references/economic_models.md` 的行业典型值，命令行可逐项覆盖。

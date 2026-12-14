@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>energy-storage-kb · 中国电力储能经济测算与政策工作台</title>
+  <meta name="description" content="中国电力储能领域知识库交互式测算台：15 省容量电价/可靠容量补偿对比、LCOS/税前税后及资本金 IRR 实时测算、单因素龙卷风敏感性分析与国家级政策脉络。" />
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-subtle: #f1f4f8;
+      --border: #dfe5ed;
+      --border-strong: #c8d2df;
+      --ink: #0f2744;
+      --ink-secondary: #42566e;
+      --ink-muted: #687b92;
+      --primary: #0b63ce;
+      --primary-hover: #084ea6;
+      --primary-soft: rgba(11, 99, 206, 0.08);
+      --emerald: #0e8a5f;
+      --emerald-soft: rgba(14, 138, 95, 0.10);
+      --amber: #b4690e;
+      --amber-soft: rgba(180, 105, 14, 0.11);
+      --crimson: #c93b3b;
+      --crimson-soft: rgba(201, 59, 59, 0.10);
+      --shadow-sm: 0 1px 2px rgba(15, 39, 68, 0.04);
+      --shadow-md: 0 6px 20px rgba(15, 39, 68, 0.06);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+    [data-theme="dark"] {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-subtle: #1c222b;
+      --border: #2a3340;
+      --border-strong: #3b4758;
+      --ink: #e8eef6;
+      --ink-secondary: #b0becf;
+      --ink-muted: #8293a8;
+      --primary: #4493f8;
+      --primary-hover: #6cb0ff;
+      --primary-soft: rgba(68, 147, 248, 0.14);
+      --emerald: #2ea87e;
+      --emerald-soft: rgba(46, 168, 126, 0.15);
+      --amber: #e09b38;
+      --amber-soft: rgba(224, 155, 56, 0.16);
+      --crimson: #ea6464;
+      --crimson-soft: rgba(234, 100, 100, 0.16);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Top Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1360px; margin: 0 auto;
+      padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: var(--ink); color: var(--surface);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; margin: 0; line-height: 1.25; }
+    .brand-sub { font-size: 12px; color: var(--ink-muted); margin: 0; }
+
+    .nav-tabs {
+      display: flex; align-items: center; gap: 4px;
+      background: var(--surface-subtle); padding: 4px; border-radius: 10px;
+      border: 1px solid var(--border); overflow-x: auto; max-width: 100%;
+    }
+    .nav-tab {
+      border: 0; background: transparent; color: var(--ink-secondary);
+      padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: 500;
+      cursor: pointer; white-space: nowrap; transition: background 0.15s, color 0.15s;
+    }
+    .nav-tab:hover { color: var(--ink); }
+    .nav-tab.active {
+      background: var(--surface); color: var(--ink); font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+    .btn-primary {
+      background: var(--primary); border-color: var(--primary); color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Main container */
+    .container { max-width: 1360px; margin: 0 auto; padding: 20px 24px 48px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Hero Strip (compact, utility-first) */
+    .page-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .page-head h1 {
+      margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+    }
+    .page-head p { margin: 0; font-size: 13px; color: var(--ink-secondary); }
+    .meta-strip {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--ink-muted);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      white-space: nowrap;
+    }
+    .badge-official { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-draft { background: var(--amber-soft); color: var(--amber); }
+    .badge-neutral { background: var(--surface-subtle); color: var(--ink-secondary); }
+    .badge-crimson { background: var(--crimson-soft); color: var(--crimson); }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+    .card-pad { padding: 18px 20px; }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-bottom: 12px; margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 14px; font-weight: 650; margin: 0; }
+    .card-hint { font-size: 12px; color: var(--ink-muted); }
+
+    /* Province quick-select bar */
+    .preset-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 12px 16px; margin-bottom: 16px;
+    }
+    .preset-label { font-size: 12px; font-weight: 600; color: var(--ink-muted); margin-right: 4px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink-secondary);
+      padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: all 0.14s; white-space: nowrap;
+    }
+    .chip:hover { border-color: var(--primary); color: var(--ink); }
+    .chip.active {
+      background: var(--primary); border-color: var(--primary); color: #ffffff;
+    }
+    .preset-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-wrap: wrap; padding: 10px 14px; margin-bottom: 16px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      font-size: 12.5px; color: var(--ink-secondary);
+    }
+
+    /* Calculator 2-column layout */
+    .calc-grid {
+      display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 18px;
+      align-items: start;
+    }
+    .param-rail { display: flex; flex-direction: column; gap: 12px; }
+    .param-section { padding: 14px 16px; }
+    .param-section-title {
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--ink-muted); margin: 0 0 12px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .quick-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .quick-pill {
+      border: 1px solid var(--border); background: var(--surface-subtle);
+      color: var(--ink-secondary); border-radius: 6px; padding: 3px 8px;
+      font-size: 11.5px; cursor: pointer;
+    }
+    .quick-pill:hover { border-color: var(--primary); color: var(--primary); }
+
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 5px;
+    }
+    .field label { font-size: 12.5px; color: var(--ink-secondary); font-weight: 500; }
+    .field-val {
+      display: flex; align-items: center; gap: 4px;
+    }
+    .field-val input[type="number"] {
+      width: 78px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface-subtle); color: var(--ink);
+      font-family: var(--font-mono); font-size: 12.5px; text-align: right;
+    }
+    .field-val input[type="number"]:focus {
+      outline: 2px solid var(--primary-soft); border-color: var(--primary);
+    }
+    .field-unit { font-size: 11.5px; color: var(--ink-muted); min-width: 34px; }
+    input[type="range"] {
+      width: 100%; accent-color: var(--primary); cursor: pointer; height: 4px;
+    }
+    .field-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 12px; color: var(--ink-muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+    .kpi-sub { font-size: 11.5px; color: var(--ink-secondary); margin-top: 6px; }
+    .kpi-good { color: var(--emerald); }
+    .kpi-warn { color: var(--amber); }
+    .kpi-bad { color: var(--crimson); }
+
+    /* Chart containers */
+    .charts-stack { display: flex; flex-direction: column; gap: 16px; }
+    .charts-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .chart-wrap { position: relative; width: 100%; overflow-x: auto; }
+    .chart-wrap svg { display: block; width: 100%; height: auto; }
+    .tooltip {
+      position: fixed; pointer-events: none; z-index: 60;
+      background: #0f2744; color: #f8fafc;
+      padding: 8px 11px; border-radius: 8px; font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      opacity: 0; transition: opacity 0.1s; max-width: 240px;
+      line-height: 1.5;
+    }
+
+    /* CLI Preview Bar */
+    .cli-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 10px 14px;
+      margin-top: 14px; flex-wrap: wrap;
+    }
+    .cli-code {
+      font-family: var(--font-mono); font-size: 12px; color: var(--ink);
+      overflow-x: auto; white-space: nowrap; flex: 1; min-width: 200px;
+    }
+
+    /* Province Explorer */
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .search-input {
+      padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--surface); color: var(--ink); font-size: 13px; min-width: 220px;
+    }
+    .search-input:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+    .seg-group {
+      display: inline-flex; background: var(--surface-subtle); padding: 3px;
+      border-radius: 8px; border: 1px solid var(--border); gap: 2px;
+    }
+    .seg-btn {
+      border: 0; background: transparent; color: var(--ink-secondary);
+      padding: 5px 11px; border-radius: 6px; font-size: 12.5px; font-weight: 500;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--surface); color: var(--ink); font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-muted);
+      padding: 10px 12px; border-bottom: 1px solid var(--border);
+      white-space: nowrap; background: var(--surface-subtle);
+    }
+    td {
+      padding: 11px 12px; border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: var(--surface-subtle); }
+
+    /* Policy Timeline & Glossary */
+    .policy-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; align-items: start; }
+    .timeline { position: relative; padding-left: 20px; }
+    .timeline::before {
+      content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px;
+      width: 2px; background: var(--border);
+    }
+    .tl-item { position: relative; padding-bottom: 18px; }
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-dot {
+      position: absolute; left: -18px; top: 5px;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--primary); border: 2px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .tl-date { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
+    .tl-title { font-size: 14px; font-weight: 650; margin: 2px 0 4px; }
+    .tl-desc { font-size: 13px; color: var(--ink-secondary); margin: 0; }
+
+    .formula-box {
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 12px;
+      font-family: var(--font-mono); font-size: 12px; white-space: pre-wrap;
+      line-height: 1.65; color: var(--ink);
+    }
+    .glossary-item {
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .glossary-item:last-child { border-bottom: 0; }
+    .glossary-term { font-weight: 650; font-size: 13.5px; margin-bottom: 3px; }
+    .glossary-def { font-size: 12.5px; color: var(--ink-secondary); margin: 0; }
+
+    /* Toast */
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 80;
+      background: var(--ink); color: var(--surface);
+      padding: 10px 16px; border-radius: 9px; font-size: 13px;
+      box-shadow: var(--shadow-md); opacity: 0; transform: translateY(8px);
+      transition: all 0.2s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .footer-note {
+      margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--ink-muted);
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+
+    @media (max-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .charts-row-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 920px) {
+      .calc-grid, .policy-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topbar-inner { padding: 10px 14px; }
+      .container { padding: 16px 14px 36px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="brand-title">energy-storage-kb</p>
+          <p class="brand-sub">中国电力储能经济测算与 15 省政策工作台</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="功能导航">
+        <button class="nav-tab active" data-view="calc" role="tab" aria-selected="true">项目经济测算</button>
+        <button class="nav-tab" data-view="provinces" role="tab" aria-selected="false">15 省容量电价对比</button>
+        <button class="nav-tab" data-view="policies" role="tab" aria-selected="false">国家政策与公式速查</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-sm" id="themeBtn" type="button" title="切换明暗主题">深色模式</button>
+        <a class="btn btn-sm" href="https://github.com/zeromagic46/energy-storage-kb" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW 1: CALCULATOR ==================== -->
+    <section id="view-calc" class="view active">
+      <div class="page-head">
+        <div>
+          <h1>独立储能项目全生命周期收益与 LCOS 测算</h1>
+          <p>与 <code>scripts/storage_calc.py</code> 算法 100% 同源：支持容量电价顶峰折算、系统运行费、税前/税后与资本金 IRR、单因素敏感性分析。</p>
+        </div>
+        <div class="meta-strip">
+          <span class="badge badge-official">政策核对：2026-12-14</span>
+          <span class="badge badge-neutral">2026H2 4h EPC 均价 0.87–0.99 元/Wh</span>
+        </div>
+      </div>
+
+      <div class="card preset-bar" id="presetBar" aria-label="省份一键预设">
+        <span class="preset-label">省份预设：</span>
+      </div>
+
+      <div class="preset-banner" id="presetBanner"></div>
+
+      <div class="calc-grid">
+        <!-- Left Parameter Rail -->
+        <aside class="param-rail">
+          <div class="card param-section">
+            <h2 class="param-section-title">
+              <span>1. 电站规模与造价</span>
+              <span class="mono" id="energyBadge">400 MWh</span>
+            </h2>
+            <div class="quick-pills">
+              <button class="quick-pill" type="button" data-quick="4h-epc">100MW/4h · EPC 0.90</button>
+              <button class="quick-pill" type="button" data-quick="2h-epc">100MW/2h · EPC 0.98</button>
+              <button class="quick-pill" type="button" data-quick="big-4h">200MW/4h · EPC 0.88</button>
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="power">额定功率</label>
+                <div class="field-val"><input type="number" id="power" min="1" max="1000" step="10" value="100" /><span class="field-unit">MW</span></div>
+              </div>
+              <input type="range" id="powerRange" min="10" max="500" step="10" value="100" />
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="duration">放电时长</label>
+                <div class="field-val"><input type="number" id="duration" min="1" max="12" step="0.5" value="4" /><span class="field-unit">小时</span></div>
+              </div>
+              <input type="range" id="durationRange" min="1" max="10" step="0.5" value="4" />
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="unitCost">单位投资（含 EPC）</label>
+                <div class="field-val"><input type="number" id="unitCost" min="0.4" max="2.0" step="0.02" value="0.90" /><span class="field-unit">元/Wh</span></div>
+              </div>
+              <input type="range" id="unitCostRange" min="0.50" max="1.50" step="0.02" value="0.90" />
+            </div>
+          </div>
+
+          <div class="card param-section">
+            <h2 class="param-section-title">
+              <span>2. 运行与电价参数</span>
+              <span class="mono" id="spreadBadge">净价差 0.35</span>
+            </h2>
+            <div class="field">
+              <div class="field-top">
+                <label for="peakPrice">放电高峰电价</label>
+                <div class="field-val"><input type="number" id="peakPrice" min="0.1" max="2.5" step="0.01" value="0.65" /><span class="field-unit">元/kWh</span></div>
+              </div>
+              <input type="range" id="peakPriceRange" min="0.25" max="1.60" step="0.01" value="0.65" />
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="chargePrice">充电低谷裸电价</label>
+                <div class="field-val"><input type="number" id="chargePrice" min="0" max="1.0" step="0.01" value="0.25" /><span class="field-unit">元/kWh</span></div>
+              </div>
+              <input type="range" id="chargePriceRange" min="0.00" max="0.60" step="0.01" value="0.25" />
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="systemFee">充电端系统运行费</label>
+                <div class="field-val"><input type="number" id="systemFee" min="0" max="0.3" step="0.01" value="0.05" /><span class="field-unit">元/kWh</span></div>
+              </div>
+              <input type="range" id="systemFeeRange" min="0.00" max="0.20" step="0.01" value="0.05" />
+            </div>
+            <div class="field-grid-2">
+              <div class="field">
+                <div class="field-top"><label for="cycles">年循环</label></div>
+                <div class="field-val"><input type="number" id="cycles" min="100" max="700" step="10" value="330" style="width:100%" /><span class="field-unit">次</span></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="rte">往返效率</label></div>
+                <div class="field-val"><input type="number" id="rte" min="60" max="96" step="1" value="88" style="width:100%" /><span class="field-unit">%</span></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="dod">放电深度</label></div>
+                <div class="field-val"><input type="number" id="dod" min="70" max="100" step="1" value="95" style="width:100%" /><span class="field-unit">%</span></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="decay">年衰退率</label></div>
+                <div class="field-val"><input type="number" id="decay" min="0" max="6" step="0.2" value="2.0" style="width:100%" /><span class="field-unit">%</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card param-section">
+            <h2 class="param-section-title">
+              <span>3. 容量电价与增值收益</span>
+              <span class="mono" id="derateBadge">折算 67%</span>
+            </h2>
+            <div class="field">
+              <div class="field-top">
+                <label for="capTariff">容量电价 / 可靠容量</label>
+                <div class="field-val"><input type="number" id="capTariff" min="0" max="500" step="5" value="330" /><span class="field-unit">元/kW·年</span></div>
+              </div>
+              <input type="range" id="capTariffRange" min="0" max="400" step="5" value="330" />
+            </div>
+            <div class="field-grid-2">
+              <div class="field">
+                <div class="field-top"><label for="peakDur">顶峰折算时长</label></div>
+                <div class="field-val"><input type="number" id="peakDur" min="0" max="12" step="1" value="6" style="width:100%" /><span class="field-unit">h</span></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="sdFactor">供需×考核</label></div>
+                <div class="field-val"><input type="number" id="sdFactor" min="0.1" max="1.2" step="0.02" value="1.00" style="width:100%" /><span class="field-unit">系数</span></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="compKwh">放电量补偿</label></div>
+                <div class="field-val"><input type="number" id="compKwh" min="0" max="0.6" step="0.01" value="0.00" style="width:100%" /><span class="field-unit">元/kWh</span></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="ancillary">辅助/VPP</label></div>
+                <div class="field-val"><input type="number" id="ancillary" min="0" max="10000" step="100" value="1000" style="width:100%" /><span class="field-unit">万元/年</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card param-section">
+            <h2 class="param-section-title"><span>4. 财务、税务与杠杆</span></h2>
+            <div class="field-grid-2">
+              <div class="field">
+                <div class="field-top"><label for="wacc">WACC</label></div>
+                <div class="field-val"><input type="number" id="wacc" min="2" max="15" step="0.5" value="7.0" style="width:100%" /><span class="field-unit">%</span></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="life">寿命</label></div>
+                <div class="field-val"><input type="number" id="life" min="5" max="25" step="1" value="15" style="width:100%" /><span class="field-unit">年</span></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="taxRate">所得税率</label></div>
+                <div class="field-val"><input type="number" id="taxRate" min="0" max="35" step="1" value="25" style="width:100%" /><span class="field-unit">%</span></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="debtRatio">贷款比例</label></div>
+                <div class="field-val"><input type="number" id="debtRatio" min="0" max="85" step="5" value="70" style="width:100%" /><span class="field-unit">%</span></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="debtRate">贷款利率</label></div>
+                <div class="field-val"><input type="number" id="debtRate" min="1" max="10" step="0.2" value="4.0" style="width:100%" /><span class="field-unit">%</span></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="augCost">第8年增容</label></div>
+                <div class="field-val"><input type="number" id="augCost" min="0" max="50" step="5" value="25" style="width:100%" /><span class="field-unit">%</span></div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Analytics Canvas -->
+        <div class="charts-stack">
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="card card-pad">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">全生命周期税前现金流与累计回本曲线</h2>
+                <span class="card-hint">柱状 = 逐年净现金流（万元） · 折线 = 累计净现金流（万元），悬停查看各年明细</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-sm" id="exportCsvBtn" type="button">导出逐年 CSV</button>
+                <button class="btn btn-sm" id="exportJsonBtn" type="button">导出 JSON 报告</button>
+              </div>
+            </div>
+            <div class="chart-wrap" id="cashflowChart"></div>
+          </div>
+
+          <div class="charts-row-2">
+            <div class="card card-pad">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">首年收益分项与 Capex 构成</h2>
+                  <span class="card-hint">容量电费托底 + 套利净收益 + 辅助/VPP</span>
+                </div>
+              </div>
+              <div class="chart-wrap" id="breakdownChart"></div>
+            </div>
+
+            <div class="card card-pad">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">单因素税前 IRR 龙卷风敏感性</h2>
+                  <span class="card-hint">按波动幅度排序，识别最关键投资风控因子</span>
+                </div>
+              </div>
+              <div class="chart-wrap" id="tornadoChart"></div>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-head" style="margin-bottom:10px;padding-bottom:8px">
+              <h2 class="card-title">等效命令行复现（storage_calc.py）</h2>
+              <button class="btn btn-sm btn-primary" id="copyCliBtn" type="button">复制 CLI 命令</button>
+            </div>
+            <div class="cli-box" style="margin-top:0">
+              <code class="cli-code" id="cliPreview"></code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: 15 PROVINCES ==================== -->
+    <section id="view-provinces" class="view">
+      <div class="page-head">
+        <div>
+          <h1>全国 15 省独立储能容量电价 / 可靠容量补偿对比</h1>
+          <p>切换储能系统时长，实时查看各省按顶峰时长折算后的<strong>实际到手容量电价（元/kW·年）</strong>排序。</p>
+        </div>
+        <div class="meta-strip">
+          <span class="badge badge-official">正式印发 10 省</span>
+          <span class="badge badge-draft">草案 / 存量 / 待定 5 省</span>
+        </div>
+      </div>
+
+      <div class="card card-pad" style="margin-bottom:16px">
+        <div class="toolbar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:12.5px;font-weight:600;color:var(--ink-secondary)">系统放电时长：</span>
+            <div class="seg-group" id="durSeg">
+              <button class="seg-btn" data-dur="2">2 小时</button>
+              <button class="seg-btn active" data-dur="4">4 小时</button>
+              <button class="seg-btn" data-dur="6">6 小时</button>
+              <button class="seg-btn" data-dur="8">8 小时</button>
+              <button class="seg-btn" data-dur="10">10 小时</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="seg-group" id="statusSeg">
+              <button class="seg-btn active" data-status="all">全部</button>
+              <button class="seg-btn" data-status="official">已正式印发</button>
+              <button class="seg-btn" data-status="warn">草案/存量/待定</button>
+            </div>
+            <input class="search-input" id="provSearch" type="search" placeholder="筛选省份、区域或机制..." />
+          </div>
+        </div>
+        <div class="chart-wrap" id="provBarChart"></div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>省份</th>
+                <th>状态</th>
+                <th>补偿方式</th>
+                <th class="num">名义标准</th>
+                <th class="num">顶峰时长</th>
+                <th class="num" id="effColHead">4h 折算实得</th>
+                <th>核心说明与来源</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="provTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: POLICIES & FORMULAS ==================== -->
+    <section id="view-policies" class="view">
+      <div class="page-head">
+        <div>
+          <h1>国家级核心政策脉络与测算口径速查</h1>
+          <p>覆盖 136 号文、114 号文、623 号文、1565 号文（“十五五” 3 亿千瓦目标）与 814 号文（虚拟电厂交易指引）。</p>
+        </div>
+      </div>
+
+      <div class="policy-grid">
+        <div class="card card-pad">
+          <div class="card-head">
+            <h2 class="card-title">国家层面关键政策时间线（2021–2026）</h2>
+            <span class="card-hint">均附官方原文核验链接</span>
+          </div>
+          <div class="timeline" id="policyTimeline"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card card-pad">
+            <div class="card-head">
+              <h2 class="card-title">核心经济测算公式</h2>
+            </div>
+            <div class="formula-box">LCOS = [ I0 + Σ(OMt + CEt + AUGt) / (1+r)^t − RV / (1+r)^N ]
+       ─────────────────────────────────────────────────────
+                     Σ( EOUTt / (1+r)^t )
+
+EOUTt = 容量 × 年循环 × DoD × (1−衰退)^(t−1) × √RTE
+EINt  = EOUTt / RTE   （充放电比 = 1 / RTE）
+CEt   = EINt × (低谷电价 + 系统运行费)</div>
+            <div class="formula-box">容量电价年收益(元) = 功率(kW) × 年容量电价(元/kW·年)
+                  × min(1, 放电时长 / 顶峰时长)
+                  × 供需系数 × 考核系数</div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-head">
+              <h2 class="card-title">关键概念速查</h2>
+              <input class="search-input" id="glossSearch" type="search" placeholder="搜索概念..." style="min-width:150px;padding:4px 9px;font-size:12px" />
+            </div>
+            <div id="glossaryList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      <span>⚠️ 免责声明：本工具与知识库仅供学习研究参考，不构成投资或法律建议；政策标准请以各省发改委/能源局最新官方原文为准。</span>
+      <span>MIT License · <a href="https://github.com/zeromagic46/energy-storage-kb" target="_blank" rel="noopener">zeromagic46/energy-storage-kb</a> · 配套回测工具 <a href="https://github.com/zeromagic46/energy-storage-price-arbitrage" target="_blank" rel="noopener">energy-storage-price-arbitrage</a></span>
+    </footer>
+  </main>
+
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* =====================================================================
+       Embedded single-source-of-truth dataset (synced with data/provinces.json
+       as of 2026-12-14; refreshed automatically if served over HTTP)
+       ===================================================================== */
+    let PROVINCES = [
+      { id: "liaoning", name: "辽宁", region: "东北", status: "official", status_label: "已正式印发", mechanism: "reliable_capacity", mechanism_label: "可靠容量补偿", capacity_tariff: 370, discharge_comp_rate: 0, peak_duration_h: 8, supply_demand_factor: 0.98, assessment_factor: 1, effective_date: "2027-01-01", source_label: "辽宁省发改委官方原文", source_url: "https://fgw.ln.gov.cn/fgw/index/tzgg/2026110915454278975/index.shtml", summary: "全国最高（370元/kW·年含税）；2026-11-09印发，2027年起试行；储能按8h折算可靠容量并乘供需系数，按年清算扣减，独立储能充电电量参与分摊。" },
+      { id: "gansu", name: "甘肃", region: "西北", status: "official", status_label: "已正式印发", mechanism: "capacity_tariff", mechanism_label: "容量电价（火储同补）", capacity_tariff: 330, discharge_comp_rate: 0, peak_duration_h: 6, supply_demand_factor: 1, assessment_factor: 1, effective_date: "2026-01-01", source_label: "甘肃官方原文", source_url: "https://zwfw.gansu.gov.cn/gannan/tsfw/xmtzfwzq/cyzc/art/2026/art_dc47153af9be436ca10a4a9a17d75426.html", summary: "甘发改价格规〔2025〕4号，试行至2027-12-31；按顶峰6h折算有效容量（2h系统按2/6打折，4h按4/6折算）。" },
+      { id: "jilin", name: "吉林", region: "东北", status: "official", status_label: "已正式印发", mechanism: "capacity_tariff", mechanism_label: "容量补偿（煤电基准）", capacity_tariff: 330, discharge_comp_rate: 0, peak_duration_h: 8, supply_demand_factor: 1, assessment_factor: 1, effective_date: "2026-05-12", source_label: "官方转发原文", source_url: "http://fgw.siping.gov.cn/zdzt/jggl/202605/t20260518_766588.html", summary: "吉发改价格联〔2026〕240号；以煤电330元/kW·年为基准按8h净负荷高峰折算，清单制管理，考核不达标最高扣减100%。" },
+      { id: "shandong", name: "山东", region: "华东", status: "draft", status_label: "二次征求意见 ⚠️", mechanism: "reliable_capacity", mechanism_label: "可靠容量补偿（拟2027）", capacity_tariff: 343, discharge_comp_rate: 0, peak_duration_h: 6, supply_demand_factor: 1, assessment_factor: 1, effective_date: "2027-01-01（拟）", source_label: "CNESA政策整理", source_url: "https://www.cnesa.org/policy/detail/?column_id=6&id=8841", summary: "2026-11-23二次征求意见稿暂定343元/kW·年（含税），纳入独立储能与分布式储能，按全年净负荷最高前3%（约263h）及系统容量需求系数核定，343元非直接到手价。" },
+      { id: "qinghai", name: "青海", region: "西北", status: "official", status_label: "已正式印发", mechanism: "capacity_tariff", mechanism_label: "容量电价", capacity_tariff: 185, discharge_comp_rate: 0, peak_duration_h: 8, supply_demand_factor: 1, assessment_factor: 1, effective_date: "2026-07-07", source_label: "青海发改委原文", source_url: "http://fgw.qinghai.gov.cn/xwzx/tzgg/202607/t20260707_92143.html", summary: "2026-07-07印发，有效期5年；按顶峰时长8h折算有效容量。" },
+      { id: "zhejiang", name: "浙江", region: "华东", status: "legacy", status_label: "存量专项 ⚠️", mechanism: "capacity_tariff", mechanism_label: "存量专项容量补偿", capacity_tariff: 170, discharge_comp_rate: 0, peak_duration_h: 5, supply_demand_factor: 1, assessment_factor: 1, effective_date: "2024–2026", source_label: "浙江官方通知", source_url: "https://fzggw.zj.gov.cn/col/col1621018/art/2025/art_48da595e6fd641479dc04e9fc39a6469.html", summary: "浙发改能源〔2021〕393号与〔2024〕111号，2024–2026年分别为200/180/170元/kW·年，仅限2024-06-30前并网的省级计划内项目（≤130万kW）；新项目政策待明确。" },
+      { id: "anhui", name: "安徽", region: "华东", status: "official", status_label: "已正式印发", mechanism: "capacity_tariff", mechanism_label: "容量电价", capacity_tariff: 165, discharge_comp_rate: 0, peak_duration_h: 6, supply_demand_factor: 1, assessment_factor: 1, effective_date: "2027-01-01", source_label: "皖发改价格〔2026〕526号", source_url: "https://www.ahys.gov.cn/Jczwgk/show/2822715.html", summary: "2026-09印发、2027-01-01起执行；165元/kW·年（含税）按6h折算，清单制管理，月内考核2/3/4次分别扣减10%/50%/100%。" },
+      { id: "shaanxi", name: "陕西", region: "西北", status: "official", status_label: "已正式印发", mechanism: "capacity_tariff", mechanism_label: "容量电价", capacity_tariff: 165, discharge_comp_rate: 0, peak_duration_h: 6, supply_demand_factor: 1, assessment_factor: 1, effective_date: "2026-08-01", source_label: "陕西发改委原文", source_url: "https://sndrc.shaanxi.gov.cn/zfxxgk/zc/fgwj/sfzggwwj/2026/202607/t20260707_3654225.html", summary: "2026-08-01起执行，暂定3年；165元/kW·年（含税）按净负荷顶峰6h折算。" },
+      { id: "xinjiang", name: "新疆", region: "西北", status: "official", status_label: "已正式印发", mechanism: "capacity_tariff", mechanism_label: "容量电价", capacity_tariff: 165, discharge_comp_rate: 0, peak_duration_h: 6, supply_demand_factor: 1, assessment_factor: 1, effective_date: "2026-06-01", source_label: "新疆发改委原文", source_url: "http://xjdrc.xinjiang.gov.cn/xjfgw/c108396/202605/2add6567b13245fa8f87bc6da09e91cb.shtml", summary: "新发改能价〔2026〕346号，2026-06-01起由放电量补偿正式切换为165元/kW·年容量电价，按6h折算可用容量。" },
+      { id: "hubei", name: "湖北", region: "华中", status: "official", status_label: "已正式印发", mechanism: "capacity_tariff", mechanism_label: "容量补偿", capacity_tariff: 165, discharge_comp_rate: 0, peak_duration_h: 10, supply_demand_factor: 1, assessment_factor: 1, effective_date: "2026-01-04", source_label: "湖北发改委原文", source_url: "https://fgw.hubei.gov.cn/fbjd/xxgkml/jgzn/nsjg/jgglc/tzgg/202601/t20260104_5847650.shtml", summary: "电网侧独立储能165元/kW·年，顶峰折算时长10h（全国最长），2h/4h系统折算系数分别为0.2/0.4。" },
+      { id: "ningxia", name: "宁夏", region: "西北", status: "draft", status_label: "草案待确认 ⚠️", mechanism: "capacity_tariff", mechanism_label: "容量电价（征求意见）", capacity_tariff: 165, discharge_comp_rate: 0, peak_duration_h: 6, supply_demand_factor: 1, assessment_factor: 1, effective_date: "待正式印发", source_label: "宁夏征求意见稿", source_url: "https://fzggw.nx.gov.cn/tzgg/202509/t20250912_5019961.html", summary: "165元/kW·年按6h折算，出自2025-09征求意见稿，截至2026-12尚未检索到正式印发版。" },
+      { id: "hebei", name: "河北", region: "华北", status: "official", status_label: "已正式印发", mechanism: "capacity_tariff", mechanism_label: "容量电价", capacity_tariff: 100, discharge_comp_rate: 0, peak_duration_h: 2, supply_demand_factor: 1, assessment_factor: 1, effective_date: "2024-01-31", source_label: "河北发改委原文", source_url: "https://hbdrc.hebei.gov.cn/xxgk_2232/zc/wzcwj/202401/t20240131_110048.html", summary: "100元/kW·年（含税），要求≥100MW、≥2h且无顶峰时长折算；2025修订版取消退坡，2026-09已开展项目清单申报。" },
+      { id: "guangdong", name: "广东", region: "华南", status: "draft", status_label: "草案待确认 ⚠️", mechanism: "capacity_tariff", mechanism_label: "电费补偿（征求意见）", capacity_tariff: 100, discharge_comp_rate: 0, peak_duration_h: 4, supply_demand_factor: 1, assessment_factor: 1, effective_date: "待正式印发", source_label: "广东征求意见稿", source_url: "https://drc.gd.gov.cn/hdjlpt/yjzj/answer/mobile/39497#/index", summary: "出自2024-10征求意见稿，100元/kW·年（含税），资金从尖峰电价加价提取，顶峰4h/年利用率≥80%。" },
+      { id: "neimenggu", name: "内蒙古", region: "华北", status: "official", status_label: "2026现行 / 2027拟转型 ⚠️", mechanism: "discharge_comp", mechanism_label: "放电量补偿（拟转容量电价）", capacity_tariff: 0, discharge_comp_rate: 0.28, peak_duration_h: 4, supply_demand_factor: 1, assessment_factor: 1, effective_date: "2026-01-01", source_label: "内蒙古能源局原文", source_url: "https://nyj.nmg.gov.cn/tzgg/202511/t20251110_2815497.html", summary: "2026年现行0.28元/kWh放电量补偿（补贴期10年、日全容量调用≤1.5次）；2026-11征求意见稿拟2027年起转为165元/kW·年容量电价（蒙西4h/蒙东5h）。" },
+      { id: "henan", name: "河南", region: "华中", status: "tbd", status_label: "机制确立/数值未公布 ⚠️", mechanism: "pending", mechanism_label: "容量电价机制（待定标准）", capacity_tariff: 0, discharge_comp_rate: 0, peak_duration_h: 6, supply_demand_factor: 1, assessment_factor: 1, effective_date: "待公布数值", source_label: "河南发改委原文", source_url: "https://fgw.henan.gov.cn/2026/03-27/3337416.html", summary: "豫发改能综〔2026〕186号确立容量电价机制并免输配电价/基金，但具体元/kW·年标准未公布；2026-11-16将系统运行费纳入分时浮动。" }
+    ];
+
+    const NATIONAL_POLICIES = [
+      { date: "2026-12-01", code: "发改办能源〔2026〕814号", title: "《虚拟电厂参与电力市场交易工作指引》", url: "https://www.ndrc.gov.cn/xxgk/zcfb/tz/202612/t20261201_1409184.html", desc: "明确虚拟电厂（聚合分布式储能、分布式电源与可调节负荷）调节能力分级、市场注册、交易组织与结算规范，推动常态化规模化入市。" },
+      { date: "2026-11-13", code: "发改能源〔2026〕1565号", title: "《“十五五”新型储能实施方案》", url: "https://www.ndrc.gov.cn/xxgk/zcfb/tz/202611/t20261113_1408810.html", desc: "明确到 2030 年全国新型储能装机规模达到 3 亿千瓦、平均储能时长 3 小时左右，推动新型储能由规模化阶段迈入市场化发展阶段。" },
+      { date: "2026-08", code: "发改办能源〔2026〕623号", title: "《关于进一步加强电网侧独立新型储能清单管理的通知》", url: "http://fgw.hunan.gov.cn/fgw/nyzsk/202610/t20261022_34086508.html", desc: "落地 114 号文配套清单制准入：由省级能源主管部门会同价格主管部门统一认定项目清单，未入清单原则上不享受容量电价。" },
+      { date: "2026-07-30", code: "国家能源局年度报告", title: "《中国新型储能发展报告（2026）》", url: "https://www.nea.gov.cn/20260730/3ce671c387574eeeb120fc3825be0399/c.html", desc: "截至 2025 年底全国累计装机 1.36 亿 kW / 3.51 亿 kWh（占全球约 50%），平均利用小时 1195h；截至 2026 年 6 月底达 1.53 亿 kW / 3.96 亿 kWh。" },
+      { date: "2026-01-30", code: "发改价格〔2026〕114号", title: "《关于完善发电侧容量电价机制的通知》", url: "https://www.ndrc.gov.cn/xxgk/zcfb/tz/202601/t20260130_1403524.html", desc: "国家层面首次明确：对服务系统安全运行、未参与配储的电网侧独立新型储能电站，各地可以煤电容量电价为基础按顶峰能力折算给予容量电价。" },
+      { date: "2025-09-12", code: "发改能源〔2025〕1144号", title: "《新型储能规模化建设专项行动方案(2025–2027)》", url: "https://www.ndrc.gov.cn/xxgk/zcfb/tz/202509/t20250912_1400425.html", desc: "提出 2027 年全国新型储能装机规模达到 1.8 亿千瓦以上，推动完善独立储能价格与市场机制。" },
+      { date: "2025-02-09", code: "发改价格〔2025〕136号", title: "《关于深化新能源上网电价市场化改革的通知》", url: "https://www.ndrc.gov.cn/xxgk/zcfb/tz/202502/t20250209_1396066.html", desc: "终结强制配储：不得将配置储能作为新能源核准、并网、上网前置条件；新能源上网电量全面入市。" }
+    ];
+
+    const GLOSSARY = [
+      { term: "清单制管理（623 号文）", def: "2026 年 8 月起确立的电网侧独立新型储能准入机制，纳入省级项目清单是获取容量电价的前置条件。" },
+      { term: "可靠容量补偿", def: "按机组在电网全年净负荷最高顶峰时段（如前 3% 时段）的可靠顶峰贡献给予统一标准补偿，伴随供需系数与年度清算扣减（辽宁 370 元已正式落地、山东 343 元二次征求意见）。" },
+      { term: "有效容量顶峰折算", def: "实际补偿 = 名义标准 × min(1, 满功率放电时长 / 本省顶峰时长)。在 6h–10h 折算省份，2h 系统仅能拿到 1/3～1/5 名义补偿。" },
+      { term: "系统运行费", def: "由工商业用户（部分省含储能充电电量）分摊的综合科目，含容量电费与机制电价差价；2026 年底最高达 0.15–0.18 元/kWh，直接影响充电成本。" },
+      { term: "LCOS 双口径", def: "必须区分“不含充电能量（LCOE 口径）”与“含充电电费与系统运行费”，二者差值精确等于 (充电裸价 + 系统运行费) / RTE。" },
+      { term: "构网型储能", def: "具备自主构建电压与频率支撑能力的储能系统，在高比例新能源区域（西北、东北）享有更高并网与调度优先级。" },
+      { term: "虚拟电厂（VPP，814 号文）", def: "聚合分布式储能、分布式电源与可调节负荷参与电力市场的主体，2026-12 国家已印发统一交易与结算指引。" }
+    ];
+
+    /* =====================================================================
+       Core Financial Engine (1:1 parity with scripts/storage_calc.py)
+       ===================================================================== */
+    function yearlyDischarge(energyMwh, cycles, dod, decay, dischargeEff, year) {
+      return energyMwh * cycles * dod * Math.pow(1 - decay, year - 1) * dischargeEff;
+    }
+
+    function computeModel(p) {
+      const energyMwh = p.power * p.duration;
+      const capexWan = (energyMwh * 1e6 * p.unitCost) / 1e4;
+      const split = [0.60, 0.18, 0.14, 0.08];
+      const dischargeEff = Math.sqrt(p.rte);
+      const effChargePrice = p.chargePrice + p.systemFee;
+
+      // LCOS (both with and without charging energy)
+      let numEx = capexWan;
+      let chargePv = 0;
+      let discKwh = 0;
+      const opexFixedRate = 0.02;
+      const residualRate = 0.05;
+      const augYear = 8;
+
+      for (let t = 1; t <= p.life; t++) {
+        const eOut = yearlyDischarge(energyMwh, p.cycles, p.dod, p.decay, dischargeEff, t);
+        const eIn = eOut / p.rte;
+        const disc = 1 / Math.pow(1 + p.wacc, t);
+        const om = capexWan * opexFixedRate;
+        const ce = (eIn * 1000 * effChargePrice) / 10000;
+        const aug = (augYear > 0 && augYear <= p.life && t === augYear) ? capexWan * p.augCost : 0;
+        numEx += (om + aug) * disc;
+        chargePv += ce * disc;
+        discKwh += eOut * 1000 * disc;
+      }
+      const rvPv = (capexWan * residualRate) / Math.pow(1 + p.wacc, p.life);
+      numEx -= rvPv;
+      const lcosTotal = discKwh > 0 ? ((numEx + chargePv) * 10000) / discKwh : Infinity;
+      const lcosEx = discKwh > 0 ? (numEx * 10000) / discKwh : Infinity;
+
+      // Capacity tariff revenue
+      const derate = p.peakDur <= 0 ? 1 : Math.min(1, p.duration / p.peakDur);
+      const effTariff = p.capTariff * derate * p.sdFactor;
+      const capTariffWan = (p.power * 1000 * effTariff) / 10000;
+
+      // Year-by-year pre-tax cashflow
+      const flows = [-capexWan];
+      const yearRows = [{ year: 0, cf: -capexWan, cum: -capexWan, arb: 0, cap: 0, anc: 0, om: 0, aug: 0, rv: 0 }];
+      let y1Arb = 0, y1CapKwh = 0, y1ChargeWan = 0, y1DischargeRevWan = 0;
+
+      for (let t = 1; t <= p.life; t++) {
+        const eOut = yearlyDischarge(energyMwh, p.cycles, p.dod, p.decay, dischargeEff, t);
+        const eIn = eOut / p.rte;
+        const disRev = (eOut * 1000 * p.peakPrice) / 10000;
+        const chCost = (eIn * 1000 * effChargePrice) / 10000;
+        const arb = disRev - chCost;
+        const capKwh = (eOut * 1000 * p.compKwh) / 10000;
+        const om = capexWan * opexFixedRate;
+        const aug = (augYear > 0 && augYear <= p.life && t === augYear) ? capexWan * p.augCost : 0;
+        const rv = t === p.life ? capexWan * residualRate : 0;
+        const net = arb + capTariffWan + capKwh + p.ancillary - om - aug + rv;
+        flows.push(net);
+        const prevCum = yearRows[yearRows.length - 1].cum;
+        yearRows.push({
+          year: t, cf: net, cum: prevCum + net,
+          arb, cap: capTariffWan + capKwh, anc: p.ancillary, om, aug, rv
+        });
+        if (t === 1) {
+          y1Arb = arb; y1CapKwh = capKwh; y1ChargeWan = chCost; y1DischargeRevWan = disRev;
+        }
+      }
+
+      // After-tax unlevered cashflow
+      const baseDep = (capexWan * (1 - residualRate)) / p.life;
+      const augCostWan = (augYear > 0 && augYear <= p.life) ? capexWan * p.augCost : 0;
+      const augDep = augCostWan > 0 ? augCostWan / Math.max(1, p.life - augYear + 1) : 0;
+      const atFlows = [flows[0]];
+      for (let t = 1; t <= p.life; t++) {
+        const cf = flows[t];
+        const augT = (augCostWan > 0 && t === augYear) ? augCostWan : 0;
+        const rvT = t === p.life ? capexWan * residualRate : 0;
+        const ebitda = cf + augT - rvT;
+        const dep = baseDep + (augCostWan > 0 && t >= augYear ? augDep : 0);
+        const tax = Math.max(0, ebitda - dep) * p.taxRate;
+        atFlows.push(cf - tax);
+      }
+
+      // Leveraged equity cashflow (10y annuity debt)
+      const debt = capexWan * p.debtRatio;
+      const equity = capexWan * (1 - p.debtRatio);
+      const term = Math.min(10, p.life);
+      const pmt = (debt > 0 && term > 0)
+        ? (p.debtRate > 0 ? debt * (p.debtRate * Math.pow(1 + p.debtRate, term)) / (Math.pow(1 + p.debtRate, term) - 1) : debt / term)
+        : 0;
+      let bal = debt;
+      const eqFlows = [-equity];
+      for (let t = 1; t <= p.life; t++) {
+        const cf = flows[t];
+        const augT = (augCostWan > 0 && t === augYear) ? augCostWan : 0;
+        const rvT = t === p.life ? capexWan * residualRate : 0;
+        const ebitda = cf + augT - rvT;
+        const dep = baseDep + (augCostWan > 0 && t >= augYear ? augDep : 0);
+        let interest = 0, principal = 0;
+        if (t <= term && bal > 1e-9) {
+          interest = bal * p.debtRate;
+          principal = Math.min(bal, pmt - interest);
+          bal = Math.max(0, bal - principal);
+        }
+        const tax = Math.max(0, ebitda - dep - interest) * p.taxRate;
+        eqFlows.push(cf - interest - principal - tax);
+      }
+
+      return {
+        energyMwh, capexWan, split,
+        lcosTotal, lcosEx,
+        derate, effTariff, capTariffWan,
+        y1Arb, y1CapKwh, y1ChargeWan, y1DischargeRevWan,
+        y1OmWan: capexWan * opexFixedRate,
+        flows, atFlows, eqFlows, yearRows,
+        irrPre: computeIrr(flows),
+        irrPost: computeIrr(atFlows),
+        irrEq: computeIrr(eqFlows),
+        pbStatic: computePayback(flows, false, p.wacc),
+        pbDisc: computePayback(flows, true, p.wacc),
+      };
+    }
+
+    function computeIrr(flows) {
+      const npv = (r) => flows.reduce((acc, f, i) => acc + f / Math.pow(1 + r, i), 0);
+      const brackets = [[0, 1], [0, 2], [0, 5], [-0.5, 2]];
+      for (const [a, b] of brackets) {
+        let va = npv(a), vb = npv(b);
+        if (Math.abs(va) < 1e-6) return a;
+        if (Math.abs(vb) < 1e-6) return b;
+        if (va * vb < 0) {
+          let l = a, r = b, vl = va;
+          for (let i = 0; i < 120; i++) {
+            const m = (l + r) / 2;
+            const vm = npv(m);
+            if (Math.abs(vm) < 1e-6 || r - l < 1e-8) return m;
+            if (vl * vm < 0) r = m; else { l = m; vl = vm; }
+          }
+          return (l + r) / 2;
+        }
+      }
+      return null;
+    }
+
+    function computePayback(flows, discounted, wacc) {
+      let cum = 0;
+      for (let i = 0; i < flows.length; i++) {
+        const val = discounted ? flows[i] / Math.pow(1 + wacc, i) : flows[i];
+        const prev = cum;
+        cum += val;
+        if (cum >= 0) {
+          if (i === 0) return 0;
+          if (val === 0) return i;
+          return i - 1 + (-prev / val);
+        }
+      }
+      return null;
+    }
+
+    function computeSensitivity(p, baseIrr) {
+      const defs = [
+        { label: "单位投资 (±15%)", key: "unitCost", lo: p.unitCost * 0.85, hi: p.unitCost * 1.15 },
+        { label: "放电电价 (±0.05元)", key: "peakPrice", lo: Math.max(0, p.peakPrice - 0.05), hi: p.peakPrice + 0.05 },
+        { label: "系统运行费 (±0.05元)", key: "systemFee", lo: Math.max(0, p.systemFee - 0.05), hi: p.systemFee + 0.05 },
+        { label: "年循环次数 (±15%)", key: "cycles", lo: p.cycles * 0.85, hi: p.cycles * 1.15 },
+        { label: "往返效率 (±3pct)", key: "rte", lo: Math.max(0.55, p.rte - 0.03), hi: Math.min(0.98, p.rte + 0.03) },
+      ];
+      if (p.capTariff > 0) defs.push({ label: "容量电价 (±20%)", key: "capTariff", lo: p.capTariff * 0.8, hi: p.capTariff * 1.2 });
+      if (p.compKwh > 0) defs.push({ label: "放电量补偿 (±20%)", key: "compKwh", lo: p.compKwh * 0.8, hi: p.compKwh * 1.2 });
+
+      return defs.map((d) => {
+        const irrLo = computeModel({ ...p, [d.key]: d.lo }).irrPre;
+        const irrHi = computeModel({ ...p, [d.key]: d.hi }).irrPre;
+        const minV = (irrLo !== null && irrHi !== null) ? Math.min(irrLo, irrHi) : null;
+        const maxV = (irrLo !== null && irrHi !== null) ? Math.max(irrLo, irrHi) : null;
+        return { label: d.label, baseIrr, minV, maxV, span: (minV !== null && maxV !== null) ? maxV - minV : 0 };
+      }).sort((a, b) => b.span - a.span);
+    }
+
+    /* =====================================================================
+       State & Formatting Helpers
+       ===================================================================== */
+    const $ = (id) => document.getElementById(id);
+    const fmtNum = (n, d = 1) => Number.isFinite(n) ? n.toLocaleString("zh-CN", { minimumFractionDigits: d, maximumFractionDigits: d }) : "—";
+    const fmtPct = (v) => v === null || !Number.isFinite(v) ? "无解" : (v * 100).toFixed(2) + "%";
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    let activeProvinceId = "gansu";
+    let compareDuration = 4;
+    let statusFilter = "all";
+    let lastResult = null;
+    let lastParams = null;
+
+    function numVal(id, fallback) {
+      const raw = $(id).value;
+      if (raw === "" || raw === null || raw === undefined) return fallback;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function readParams() {
+      return {
+        power: Math.max(1, numVal("power", 100)),
+        duration: Math.max(0.5, numVal("duration", 4)),
+        unitCost: Math.max(0.1, numVal("unitCost", 0.9)),
+        peakPrice: Math.max(0, numVal("peakPrice", 0.65)),
+        chargePrice: Math.max(0, numVal("chargePrice", 0.25)),
+        systemFee: Math.max(0, numVal("systemFee", 0)),
+        cycles: Math.max(1, numVal("cycles", 330)),
+        rte: Math.min(0.99, Math.max(0.4, numVal("rte", 88) / 100)),
+        dod: Math.min(1, Math.max(0.3, numVal("dod", 95) / 100)),
+        decay: Math.max(0, numVal("decay", 2) / 100),
+        capTariff: Math.max(0, numVal("capTariff", 0)),
+        peakDur: Math.max(0, numVal("peakDur", 0)),
+        sdFactor: Math.max(0, numVal("sdFactor", 1)),
+        compKwh: Math.max(0, numVal("compKwh", 0)),
+        ancillary: Math.max(0, numVal("ancillary", 0)),
+        wacc: Math.max(0.005, numVal("wacc", 7) / 100),
+        life: Math.max(3, Math.round(numVal("life", 15))),
+        taxRate: Math.max(0, numVal("taxRate", 25) / 100),
+        debtRatio: Math.min(0.95, Math.max(0, numVal("debtRatio", 70) / 100)),
+        debtRate: Math.max(0, numVal("debtRate", 4) / 100),
+        augCost: Math.max(0, numVal("augCost", 25) / 100),
+      };
+    }
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    /* =====================================================================
+       Tooltip Handler
+       ===================================================================== */
+    const tip = $("tooltip");
+    function showTip(evt, html) {
+      tip.innerHTML = html;
+      tip.style.opacity = "1";
+      const pad = 14;
+      const x = Math.min(window.innerWidth - 250, evt.clientX + pad);
+      const y = Math.max(12, evt.clientY - 20);
+      tip.style.left = x + "px";
+      tip.style.top = y + "px";
+    }
+    function hideTip() { tip.style.opacity = "0"; }
+
+    /* =====================================================================
+       Renderers: Presets, KPIs, Charts, CLI
+       ===================================================================== */
+    function renderPresetBar() {
+      const bar = $("presetBar");
+      const featured = ["liaoning", "gansu", "jilin", "qinghai", "anhui", "shaanxi", "xinjiang", "hubei", "hebei", "neimenggu", "shandong"];
+      const chips = featured.map((id) => {
+        const p = PROVINCES.find((x) => x.id === id);
+        if (!p) return "";
+        const std = p.capacity_tariff > 0 ? `${p.capacity_tariff}元` : `${p.discharge_comp_rate}元/度`;
+        return `<button class="chip ${activeProvinceId === p.id ? "active" : ""}" data-prov="${p.id}" type="button">${esc(p.name)} · ${std}</button>`;
+      }).join("");
+      bar.innerHTML = `<span class="preset-label">省份预设：</span>${chips}<button class="chip ${activeProvinceId === "custom" ? "active" : ""}" data-prov="custom" type="button">自定义</button>`;
+      bar.querySelectorAll(".chip").forEach((btn) => {
+        btn.addEventListener("click", () => applyProvince(btn.dataset.prov));
+      });
+    }
+
+    function applyProvince(id) {
+      activeProvinceId = id;
+      const p = PROVINCES.find((x) => x.id === id);
+      if (p) {
+        $("capTariff").value = p.capacity_tariff;
+        $("capTariffRange").value = Math.min(400, p.capacity_tariff);
+        $("peakDur").value = p.peak_duration_h;
+        $("sdFactor").value = p.supply_demand_factor.toFixed(2);
+        $("compKwh").value = p.discharge_comp_rate.toFixed(2);
+      }
+      renderPresetBar();
+      updateAll();
+    }
+
+    function renderPresetBanner(p, res) {
+      const box = $("presetBanner");
+      const prov = PROVINCES.find((x) => x.id === activeProvinceId);
+      if (!prov) {
+        box.innerHTML = `<span>当前处于<strong>自定义参数</strong>模式，可自由调整左侧容量电价、顶峰折算时长与放电量补偿参数。</span>`;
+        return;
+      }
+      const cls = prov.status === "official" ? "badge-official" : "badge-draft";
+      const effText = prov.capacity_tariff > 0
+        ? `按当前 ${p.duration}h 折算实得 <strong class="mono">${res.effTariff.toFixed(1)} 元/kW·年</strong>（折算系数 ${(res.derate * 100).toFixed(0)}%）`
+        : (prov.discharge_comp_rate > 0 ? `按放电量补贴 <strong class="mono">${prov.discharge_comp_rate} 元/kWh</strong>` : "容量电价数值待省发改委公布");
+      box.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="badge ${cls}">${esc(prov.name)} · ${esc(prov.status_label)}</span>
+          <span>${effText} · ${esc(prov.summary)}</span>
+        </div>
+        <a href="${esc(prov.source_url)}" target="_blank" rel="noopener" style="white-space:nowrap;font-weight:500">查看官方原文 ↗</a>
+      `;
+    }
+
+    function renderKpis(p, res) {
+      const irrClass = res.irrPre === null ? "kpi-bad" : (res.irrPre >= 0.10 ? "kpi-good" : (res.irrPre >= 0.06 ? "kpi-warn" : "kpi-bad"));
+      const capY1 = res.capTariffWan + res.y1CapKwh;
+      $("kpiGrid").innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">总投资 Capex</div>
+          <div class="kpi-value mono">${fmtNum(res.capexWan / 10000, 2)} 亿</div>
+          <div class="kpi-sub mono">${fmtNum(res.capexWan, 0)} 万元 · ${fmtNum(res.energyMwh, 0)} MWh</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">全投资税前 IRR</div>
+          <div class="kpi-value mono ${irrClass}">${fmtPct(res.irrPre)}</div>
+          <div class="kpi-sub mono">税后全投资：${fmtPct(res.irrPost)}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">资本金税后 IRR</div>
+          <div class="kpi-value mono ${res.irrEq && res.irrEq >= 0.12 ? "kpi-good" : ""}">${fmtPct(res.irrEq)}</div>
+          <div class="kpi-sub mono">贷款 ${(p.debtRatio * 100).toFixed(0)}% @ ${(p.debtRate * 100).toFixed(1)}%</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">LCOS（含充电与运杂费）</div>
+          <div class="kpi-value mono">${Number.isFinite(res.lcosTotal) ? res.lcosTotal.toFixed(3) : "—"} <span style="font-size:12px;font-weight:500">元/kWh</span></div>
+          <div class="kpi-sub mono">不含充电：${Number.isFinite(res.lcosEx) ? res.lcosEx.toFixed(3) : "—"} 元/kWh</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">静态投资回收期</div>
+          <div class="kpi-value mono">${res.pbStatic !== null ? res.pbStatic.toFixed(2) + " 年" : "无法回收"}</div>
+          <div class="kpi-sub mono">折现回收：${res.pbDisc !== null ? res.pbDisc.toFixed(2) + " 年" : "超寿命期"} · 首年容量 ${fmtNum(capY1, 0)}万</div>
+        </div>
+      `;
+    }
+
+    function renderCashflowChart(res) {
+      const rows = res.yearRows;
+      const W = 760, H = 290, padL = 62, padR = 54, padT = 20, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const allVals = rows.flatMap((r) => [r.cf, r.cum]);
+      const minV = Math.min(0, ...allVals) * 1.12;
+      const maxV = Math.max(1000, ...allVals) * 1.12;
+      const yScale = (v) => padT + ((maxV - v) / (maxV - minV || 1)) * plotH;
+      const zeroY = yScale(0);
+      const stepX = plotW / rows.length;
+      const barW = Math.max(8, Math.min(26, stepX * 0.54));
+
+      let gridSvg = "";
+      for (let i = 0; i <= 4; i++) {
+        const v = minV + ((maxV - minV) * i) / 4;
+        const y = yScale(v);
+        gridSvg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${Math.abs(v) < 1 ? "" : "3 3"}" />`;
+        gridSvg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--ink-muted)" font-size="11" class="mono">${Math.round(v / 100) / 100}亿</text>`;
+      }
+      gridSvg += `<line x1="${padL}" y1="${zeroY}" x2="${W - padR}" y2="${zeroY}" stroke="var(--border-strong)" stroke-width="1.2" />`;
+
+      let barsSvg = "";
+      const pts = [];
+      rows.forEach((r, idx) => {
+        const cx = padL + idx * stepX + stepX / 2;
+        const yTop = r.cf >= 0 ? yScale(r.cf) : zeroY;
+        const yBot = r.cf >= 0 ? zeroY : yScale(r.cf);
+        const h = Math.max(1.5, yBot - yTop);
+        const fill = r.year === 0 ? "var(--crimson)" : (r.cf >= 0 ? "var(--emerald)" : "var(--amber)");
+        barsSvg += `<rect class="cf-bar" data-idx="${idx}" x="${cx - barW / 2}" y="${yTop}" width="${barW}" height="${h}" rx="3" fill="${fill}" opacity="0.86" style="cursor:pointer" />`;
+        if (idx === 0 || idx === rows.length - 1 || idx % 2 === 0) {
+          barsSvg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" fill="var(--ink-muted)" font-size="11" class="mono">Y${r.year}</text>`;
+        }
+        pts.push([cx, yScale(r.cum), idx]);
+      });
+
+      const linePath = pts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt[0].toFixed(1)},${pt[1].toFixed(1)}`).join(" ");
+      const dotsSvg = pts.map(([cx, cy, idx]) =>
+        `<circle class="cf-dot" data-idx="${idx}" cx="${cx}" cy="${cy}" r="3.6" fill="var(--primary)" stroke="var(--surface)" stroke-width="1.5" style="cursor:pointer" />`
+      ).join("");
+
+      const legend = `
+        <g transform="translate(${padL}, 12)" font-size="11" fill="var(--ink-secondary)">
+          <rect x="0" y="-8" width="10" height="10" rx="2" fill="var(--emerald)"/><text x="14" y="1">年度净现金流</text>
+          <rect x="96" y="-8" width="10" height="10" rx="2" fill="var(--crimson)"/><text x="110" y="1">初始投资 / 负流出</text>
+          <line x1="216" y1="-3" x2="232" y2="-3" stroke="var(--primary)" stroke-width="2.5"/><text x="237" y="1">累计净现金流</text>
+        </g>`;
+
+      $("cashflowChart").innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="全生命周期现金流图">
+          ${gridSvg}${barsSvg}
+          <path d="${linePath}" fill="none" stroke="var(--primary)" stroke-width="2.4" stroke-linejoin="round" />
+          ${dotsSvg}${legend}
+        </svg>`;
+
+      $("cashflowChart").querySelectorAll("[data-idx]").forEach((el) => {
+        el.addEventListener("mousemove", (e) => {
+          const r = rows[+el.dataset.idx];
+          showTip(e, `<strong>第 ${r.year} 年</strong><br>净现金流：<span class="mono">${fmtNum(r.cf, 1)} 万元</span><br>累计现金流：<span class="mono">${fmtNum(r.cum, 1)} 万元</span>` +
+            (r.year > 0 ? `<br>套利 ${fmtNum(r.arb, 0)} · 容量 ${fmtNum(r.cap, 0)} · 运维 -${fmtNum(r.om, 0)}` : "") +
+            (r.aug > 0 ? `<br>增容支出：-${fmtNum(r.aug, 0)} 万元` : "") +
+            (r.rv > 0 ? `<br>期末残值：+${fmtNum(r.rv, 0)} 万元` : ""));
+        });
+        el.addEventListener("mouseleave", hideTip);
+      });
+    }
+
+    function renderBreakdownChart(p, res) {
+      const items = [
+        { label: "峰谷套利净收益", val: res.y1Arb, color: "var(--primary)" },
+        { label: "容量电价 / 补偿", val: res.capTariffWan + res.y1CapKwh, color: "var(--emerald)" },
+        { label: "辅助服务 / VPP", val: p.ancillary, color: "#0d9488" },
+        { label: "固定运维 Opex", val: -res.y1OmWan, color: "var(--crimson)" }
+      ];
+      const maxAbs = Math.max(100, ...items.map((x) => Math.abs(x.val)));
+      const W = 400, rowH = 34, startY = 10;
+      let svg = "";
+      items.forEach((it, i) => {
+        const y = startY + i * rowH;
+        const bw = (Math.abs(it.val) / maxAbs) * 190;
+        svg += `<text x="0" y="${y + 15}" font-size="12" fill="var(--ink-secondary)">${it.label}</text>`;
+        svg += `<rect x="122" y="${y + 4}" width="${Math.max(2, bw)}" height="16" rx="4" fill="${it.color}" opacity="0.88" />`;
+        svg += `<text x="${128 + bw}" y="${y + 16}" font-size="12" fill="var(--ink)" class="mono">${it.val >= 0 ? "+" : ""}${fmtNum(it.val, 0)}万</text>`;
+      });
+
+      // Capex split stacked bar
+      const capY = startY + items.length * rowH + 22;
+      const capColors = ["#0f2744", "#0b63ce", "#0e8a5f", "#8293a8"];
+      const capLabels = ["电池包 60%", "PCS 18%", "BOP 14%", "软成本 8%"];
+      let xOff = 0;
+      svg += `<text x="0" y="${capY - 6}" font-size="12" font-weight="600" fill="var(--ink-muted)">Capex 构成（${fmtNum(res.capexWan, 0)} 万元）</text>`;
+      res.split.forEach((ratio, idx) => {
+        const w = ratio * (W - 4);
+        svg += `<rect x="${xOff}" y="${capY}" width="${Math.max(2, w - 2)}" height="16" rx="3" fill="${capColors[idx]}" />`;
+        xOff += w;
+      });
+      let legX = 0;
+      capLabels.forEach((lb, idx) => {
+        svg += `<rect x="${legX}" y="${capY + 26}" width="8" height="8" rx="2" fill="${capColors[idx]}" />`;
+        svg += `<text x="${legX + 12}" y="${capY + 34}" font-size="11" fill="var(--ink-secondary)">${lb}</text>`;
+        legX += 96;
+      });
+      $("breakdownChart").innerHTML = `<svg viewBox="0 0 ${W} ${capY + 46}">${svg}</svg>`;
+    }
+
+    function renderTornadoChart(p, res) {
+      const rows = computeSensitivity(p, res.irrPre);
+      const valid = rows.filter((r) => r.minV !== null && r.maxV !== null);
+      if (!valid.length || res.irrPre === null) {
+        $("tornadoChart").innerHTML = `<p style="font-size:12.5px;color:var(--ink-muted);padding:16px 0">基准全投资 IRR 无解，调高电价或容量收益后可查看单因素敏感性。</p>`;
+        return;
+      }
+      const allV = valid.flatMap((r) => [r.minV, r.maxV, res.irrPre]);
+      const minV = Math.min(...allV) - 0.015;
+      const maxV = Math.max(...allV) + 0.015;
+      const W = 420, padL = 132, padR = 46, rowH = 34, topY = 16;
+      const plotW = W - padL - padR;
+      const xScale = (v) => padL + ((v - minV) / (maxV - minV || 1)) * plotW;
+      const baseX = xScale(res.irrPre);
+
+      let svg = `<line x1="${baseX}" y1="${topY}" x2="${baseX}" y2="${topY + valid.length * rowH}" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="3 3" />`;
+      svg += `<text x="${baseX}" y="11" text-anchor="middle" font-size="11" fill="var(--ink)" class="mono">基准 ${(res.irrPre * 100).toFixed(1)}%</text>`;
+
+      valid.forEach((r, idx) => {
+        const y = topY + idx * rowH + 6;
+        const x1 = xScale(r.minV), x2 = xScale(r.maxV);
+        svg += `<text x="0" y="${y + 13}" font-size="11.5" fill="var(--ink-secondary)">${esc(r.label)}</text>`;
+        svg += `<rect x="${x1}" y="${y}" width="${Math.max(2, baseX - x1)}" height="16" rx="3" fill="var(--crimson)" opacity="0.78" />`;
+        svg += `<rect x="${baseX}" y="${y}" width="${Math.max(2, x2 - baseX)}" height="16" rx="3" fill="var(--emerald)" opacity="0.82" />`;
+        svg += `<text x="${x2 + 5}" y="${y + 12}" font-size="11" fill="var(--ink-muted)" class="mono">±${(r.span * 50).toFixed(1)}%</text>`;
+      });
+
+      $("tornadoChart").innerHTML = `<svg viewBox="0 0 ${W} ${topY + valid.length * rowH + 14}">${svg}</svg>`;
+    }
+
+    function renderCli(p) {
+      const parts = [
+        "python scripts/storage_calc.py evaluate",
+        `--power ${p.power}`, `--duration ${p.duration}`, `--unit-cost ${p.unitCost.toFixed(2)}`,
+        `--cycles ${p.cycles}`, `--rte ${p.rte.toFixed(2)}`, `--dod ${p.dod.toFixed(2)}`,
+        `--decay ${p.decay.toFixed(3)}`, `--wacc ${p.wacc.toFixed(3)}`, `--life ${p.life}`,
+        `--peak-price ${p.peakPrice.toFixed(2)}`, `--charge-price ${p.chargePrice.toFixed(2)}`,
+        `--system-fee ${p.systemFee.toFixed(2)}`
+      ];
+      if (p.capTariff > 0) {
+        parts.push(`--capacity-tariff ${p.capTariff}`, `--peak-duration ${p.peakDur}`, `--supply-demand-factor ${p.sdFactor.toFixed(2)}`);
+      }
+      if (p.compKwh > 0) parts.push(`--capacity-comp-rate ${p.compKwh.toFixed(2)}`);
+      if (p.ancillary > 0) parts.push(`--ancillary ${p.ancillary}`);
+      parts.push("--sensitivity");
+      $("cliPreview").textContent = parts.join(" ");
+    }
+
+    function updateAll() {
+      const p = readParams();
+      const res = computeModel(p);
+      lastParams = p; lastResult = res;
+
+      $("energyBadge").textContent = `${fmtNum(res.energyMwh, 0)} MWh`;
+      $("spreadBadge").textContent = `净价差 ${(p.peakPrice - p.chargePrice - p.systemFee).toFixed(2)} 元`;
+      $("derateBadge").textContent = p.capTariff > 0 ? `折算 ${(res.derate * 100).toFixed(0)}% · ${res.effTariff.toFixed(0)}元` : "放电量/无容量电价";
+
+      renderPresetBanner(p, res);
+      renderKpis(p, res);
+      renderCashflowChart(res);
+      renderBreakdownChart(p, res);
+      renderTornadoChart(p, res);
+      renderCli(p);
+    }
+
+    /* =====================================================================
+       Renderers: 15-Province Comparison Tab
+       ===================================================================== */
+    function renderProvincesTab() {
+      const q = ($("provSearch").value || "").trim().toLowerCase();
+      $("effColHead").textContent = `${compareDuration}h 折算实得`;
+
+      const filtered = PROVINCES.filter((p) => {
+        if (statusFilter === "official" && p.status !== "official") return false;
+        if (statusFilter === "warn" && p.status === "official") return false;
+        if (q && !(p.name + p.region + p.mechanism_label + p.summary).toLowerCase().includes(q)) return false;
+        return true;
+      }).map((p) => {
+        const derate = p.peak_duration_h <= 0 ? 1 : Math.min(1, compareDuration / p.peak_duration_h);
+        const eff = p.capacity_tariff > 0 ? p.capacity_tariff * derate * p.supply_demand_factor : 0;
+        return { ...p, derate, eff };
+      }).sort((a, b) => b.eff - a.eff || b.discharge_comp_rate - a.discharge_comp_rate);
+
+      // Horizontal comparison bar chart for provinces with capacity_tariff > 0
+      const chartItems = filtered.filter((p) => p.capacity_tariff > 0);
+      if (chartItems.length) {
+        const maxNom = Math.max(380, ...chartItems.map((x) => x.capacity_tariff));
+        const W = 820, padL = 78, padR = 135, rowH = 30, topY = 22;
+        const barMaxW = W - padL - padR;
+        let svg = `
+          <g font-size="11" fill="var(--ink-muted)">
+            <rect x="${padL}" y="4" width="10" height="10" rx="2" fill="var(--border-strong)"/><text x="${padL + 14}" y="13">名义容量电价（元/kW·年）</text>
+            <rect x="${padL + 170}" y="4" width="10" height="10" rx="2" fill="var(--primary)"/><text x="${padL + 184}" y="13">${compareDuration}h 系统实际折算到手（已正式印发）</text>
+            <rect x="${padL + 408}" y="4" width="10" height="10" rx="2" fill="var(--amber)"/><text x="${padL + 422}" y="13">草案 / 存量专项 ⚠️</text>
+          </g>`;
+        chartItems.forEach((p, idx) => {
+          const y = topY + idx * rowH + 6;
+          const nomW = (p.capacity_tariff / maxNom) * barMaxW;
+          const effW = (p.eff / maxNom) * barMaxW;
+          const color = p.status === "official" ? "var(--primary)" : "var(--amber)";
+          svg += `<text x="${padL - 10}" y="${y + 13}" text-anchor="end" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(p.name)}</text>`;
+          svg += `<rect x="${padL}" y="${y + 2}" width="${nomW}" height="14" rx="3" fill="var(--border)" />`;
+          svg += `<rect x="${padL}" y="${y + 2}" width="${Math.max(2, effW)}" height="14" rx="3" fill="${color}" />`;
+          svg += `<text x="${padL + nomW + 8}" y="${y + 13}" font-size="11.5" fill="var(--ink)" class="mono">${p.eff.toFixed(0)} / ${p.capacity_tariff} 元</text>`;
+        });
+        $("provBarChart").innerHTML = `<svg viewBox="0 0 ${W} ${topY + chartItems.length * rowH + 10}">${svg}</svg>`;
+      } else {
+        $("provBarChart").innerHTML = `<p style="font-size:12.5px;color:var(--ink-muted)">当前筛选条件下无按容量电价计费省份。</p>`;
+      }
+
+      $("provTableBody").innerHTML = filtered.map((p) => {
+        const bCls = p.status === "official" ? "badge-official" : "badge-draft";
+        const nom = p.capacity_tariff > 0 ? `${p.capacity_tariff} 元/kW·年` : (p.discharge_comp_rate > 0 ? `${p.discharge_comp_rate} 元/kWh` : "待公布");
+        const eff = p.capacity_tariff > 0
+          ? `<strong class="mono">${p.eff.toFixed(1)} 元/kW·年</strong><div style="font-size:11px;color:var(--ink-muted)">折算 ${(p.derate * 100).toFixed(0)}%${p.supply_demand_factor < 1 ? ` × ${p.supply_demand_factor}` : ""}</div>`
+          : (p.discharge_comp_rate > 0 ? `<span class="mono">${p.discharge_comp_rate} 元/kWh</span>` : "—");
+        return `
+          <tr>
+            <td><strong>${esc(p.name)}</strong><div style="font-size:11px;color:var(--ink-muted)">${esc(p.region)} · ${esc(p.effective_date)}</div></td>
+            <td><span class="badge ${bCls}">${esc(p.status_label)}</span></td>
+            <td>${esc(p.mechanism_label)}</td>
+            <td class="mono">${nom}</td>
+            <td class="mono">${p.peak_duration_h}h</td>
+            <td>${eff}</td>
+            <td style="max-width:340px;font-size:12.5px;color:var(--ink-secondary)">${esc(p.summary)} <a href="${esc(p.source_url)}" target="_blank" rel="noopener">[${esc(p.source_label)} ↗]</a></td>
+            <td><button class="btn btn-sm" data-load-prov="${p.id}" type="button">代入测算</button></td>
+          </tr>`;
+      }).join("");
+
+      $("provTableBody").querySelectorAll("[data-load-prov]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          $("duration").value = compareDuration;
+          $("durationRange").value = Math.min(10, compareDuration);
+          applyProvince(btn.dataset.loadProv);
+          switchView("calc");
+          showToast(`已载入 ${PROVINCES.find((x) => x.id === btn.dataset.loadProv)?.name} 预设（${compareDuration}h）`);
+        });
+      });
+    }
+
+    /* =====================================================================
+       Renderers: Policy Timeline & Glossary Tab
+       ===================================================================== */
+    function renderPoliciesTab() {
+      $("policyTimeline").innerHTML = NATIONAL_POLICIES.map((n) => `
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-date">${esc(n.date)} · ${esc(n.code)}</div>
+          <div class="tl-title"><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)} ↗</a></div>
+          <p class="tl-desc">${esc(n.desc)}</p>
+        </div>`).join("");
+      renderGlossary("");
+    }
+
+    function renderGlossary(q) {
+      const term = (q || "").trim().toLowerCase();
+      const rows = GLOSSARY.filter((g) => !term || (g.term + g.def).toLowerCase().includes(term));
+      $("glossaryList").innerHTML = rows.map((g) => `
+        <div class="glossary-item">
+          <div class="glossary-term">${esc(g.term)}</div>
+          <p class="glossary-def">${esc(g.def)}</p>
+        </div>`).join("") || `<p style="font-size:12.5px;color:var(--ink-muted)">无匹配概念。</p>`;
+    }
+
+    /* =====================================================================
+       Navigation, Bindings, Exports & Theme
+       ===================================================================== */
+    function switchView(name) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.querySelectorAll(".nav-tab").forEach((t) => {
+        const active = t.dataset.view === name;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      $("view-" + name).classList.add("active");
+      if (name === "provinces") renderProvincesTab();
+    }
+
+    document.querySelectorAll(".nav-tab").forEach((t) => {
+      t.addEventListener("click", () => switchView(t.dataset.view));
+    });
+
+    // Two-way sync sliders and number inputs
+    [
+      ["power", "powerRange"], ["duration", "durationRange"], ["unitCost", "unitCostRange"],
+      ["peakPrice", "peakPriceRange"], ["chargePrice", "chargePriceRange"],
+      ["systemFee", "systemFeeRange"], ["capTariff", "capTariffRange"]
+    ].forEach(([numId, rngId]) => {
+      $(numId).addEventListener("input", () => {
+        $(rngId).value = $(numId).value;
+        if (numId === "capTariff") { activeProvinceId = "custom"; renderPresetBar(); }
+        updateAll();
+      });
+      $(rngId).addEventListener("input", () => {
+        $(numId).value = $(rngId).value;
+        if (numId === "capTariff") { activeProvinceId = "custom"; renderPresetBar(); }
+        updateAll();
+      });
+    });
+
+    ["cycles", "rte", "dod", "decay", "peakDur", "sdFactor", "compKwh", "ancillary", "wacc", "life", "taxRate", "debtRatio", "debtRate", "augCost"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        if (["peakDur", "sdFactor", "compKwh"].includes(id)) { activeProvinceId = "custom"; renderPresetBar(); }
+        updateAll();
+      });
+    });
+
+    document.querySelectorAll("[data-quick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const q = btn.dataset.quick;
+        if (q === "4h-epc") { $("power").value = 100; $("duration").value = 4; $("unitCost").value = 0.90; }
+        if (q === "2h-epc") { $("power").value = 100; $("duration").value = 2; $("unitCost").value = 0.98; }
+        if (q === "big-4h") { $("power").value = 200; $("duration").value = 4; $("unitCost").value = 0.88; }
+        $("powerRange").value = $("power").value;
+        $("durationRange").value = $("duration").value;
+        $("unitCostRange").value = $("unitCost").value;
+        updateAll();
+      });
+    });
+
+    $("durSeg").querySelectorAll(".seg-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        compareDuration = +b.dataset.dur;
+        $("durSeg").querySelectorAll(".seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+        renderProvincesTab();
+      });
+    });
+
+    $("statusSeg").querySelectorAll(".seg-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        statusFilter = b.dataset.status;
+        $("statusSeg").querySelectorAll(".seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+        renderProvincesTab();
+      });
+    });
+    $("provSearch").addEventListener("input", renderProvincesTab);
+    $("glossSearch").addEventListener("input", (e) => renderGlossary(e.target.value));
+
+    $("copyCliBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($("cliPreview").textContent);
+        showToast("已复制等效 storage_calc.py CLI 命令");
+      } catch {
+        showToast("复制失败，请手动选中命令复制");
+      }
+    });
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    $("exportCsvBtn").addEventListener("click", () => {
+      if (!lastResult) return;
+      const head = "年份,税前净现金流(万元),累计净现金流(万元),套利净收益(万元),容量收益(万元),辅助与VPP(万元),运维(万元),增容(万元),残值(万元)";
+      const body = lastResult.yearRows.map((r) =>
+        [r.year, r.cf.toFixed(2), r.cum.toFixed(2), r.arb.toFixed(2), r.cap.toFixed(2), r.anc.toFixed(2), r.om.toFixed(2), r.aug.toFixed(2), r.rv.toFixed(2)].join(",")
+      ).join("\n");
+      downloadFile("storage_cashflow.csv", "\ufeff" + head + "\n" + body, "text/csv;charset=utf-8");
+      showToast("已导出逐年现金流 CSV");
+    });
+
+    $("exportJsonBtn").addEventListener("click", () => {
+      if (!lastResult) return;
+      const report = { generated_at: new Date().toISOString(), province: activeProvinceId, params: lastParams, summary: {
+        capex_wan: +lastResult.capexWan.toFixed(2),
+        lcos_yuan_per_kwh: +lastResult.lcosTotal.toFixed(4),
+        lcos_ex_charge_yuan_per_kwh: +lastResult.lcosEx.toFixed(4),
+        irr_pretax: lastResult.irrPre, irr_aftertax: lastResult.irrPost, irr_equity: lastResult.irrEq,
+        payback_static_years: lastResult.pbStatic, payback_discounted_years: lastResult.pbDisc
+      }, yearly: lastResult.yearRows };
+      downloadFile("storage_report.json", JSON.stringify(report, null, 2), "application/json");
+      showToast("已导出测算 JSON 报告");
+    });
+
+    $("themeBtn").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", cur);
+      $("themeBtn").textContent = cur === "dark" ? "浅色模式" : "深色模式";
+    });
+
+    // Optional live sync when served via HTTP / GitHub Pages
+    fetch("./data/provinces.json").then((r) => r.ok ? r.json() : null).then((d) => {
+      if (d && Array.isArray(d.provinces) && d.provinces.length) {
+        PROVINCES = d.provinces;
+        renderPresetBar();
+        updateAll();
+      }
+    }).catch(() => {});
+
+    // Boot
+    renderPresetBar();
+    renderPoliciesTab();
+    applyProvince("gansu");
+  </script>
+</body>
+</html>

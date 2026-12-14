@@ -43,30 +43,34 @@ agent_created: true
 
 ### 步骤 4（可选）：直接跑测算工具
 
-涉及具体项目的预算 / LCOS / IRR / 回收期，运行 `scripts/storage_calc.py`（需 Python 3），无需手推公式：
+涉及具体项目的预算 / LCOS / 税前税后及资本金 IRR / 回收期 / 敏感性，运行 `scripts/storage_calc.py`（仅用 Python 3 标准库），无需手推公式：
 
 ```bash
-# 投资预算
-python scripts/storage_calc.py budget --power 100 --duration 4 --unit-cost 0.85
+# 查看 15 省容量电价/补偿预设
+python scripts/storage_calc.py provinces
 
-# 一体化测算：预算 + LCOS + 收益分项 + IRR + 回收期
+# 一体化测算（按省份自动代入容量电价与顶峰折算，含系统运行费与敏感性分析）
 python scripts/storage_calc.py evaluate \
-  --power 100 --duration 4 --unit-cost 0.85 \
-  --cycles 330 --rte 0.90 --wacc 0.07 \
-  --peak-price 0.45 --charge-price 0.25 \
-  --capacity-comp-rate 0.28 --ancillary 2000
+  --power 100 --duration 4 --unit-cost 0.90 \
+  --province gansu --cycles 330 --rte 0.88 --wacc 0.07 \
+  --peak-price 0.65 --charge-price 0.25 --system-fee 0.05 \
+  --ancillary 1000 --sensitivity
 
-# 单独算某项：lcos / arbitrage / capacity（参数同上，详见 --help）
+# 单独算某项：budget / lcos / arbitrage / capacity / sensitivity（详见 --help）
 ```
 
-也可作为模块导入：`from scripts.storage_calc import investment_budget, lcos, project_cashflow, compute_irr`。
-默认参数取自 `references/economic_models.md` 的典型值，命令行可逐项覆盖。
+也可作为模块导入：`from scripts.storage_calc import investment_budget, lcos, capacity_tariff_revenue, project_cashflow, after_tax_cashflow, equity_cashflow, compute_irr`。
+默认参数取自 `references/economic_models.md` 的 2026H2 典型值，命令行可逐项覆盖。
 
 ## Resources
+
+### data/
+- `provinces.json` —— 15 省容量电价 / 可靠容量补偿 / 放电量补偿结构化配置（单一事实源）。
 
 ### references/
 - `economic_models.md` —— LCOS/LCOE 公式与明细、2026H2 设备与 EPC 参数区间、敏感性瀑布、容量配置（容量电价 vs 放电量两种口径）、峰谷套利与系统运行费、IRR 标杆与敏感性。
 - `policies_market.md` —— 国家政策时间线（至 2026-12，含 136/114/623/1565/814 号文）、15 省容量电价/可靠容量补偿标准表、现货/辅助服务/两部制电价机制、收益三维模型、概念速查。
 
-### scripts/
-- `storage_calc.py` —— 储能投资测算 CLI/模块：投资预算（Capex 拆分）、LCOS（折现）、峰谷套利收益、容量补偿收益、IRR 与回收期。默认参数见 `economic_models.md`。
+### scripts/ & docs/
+- `scripts/storage_calc.py` —— 储能投资测算 CLI/模块：预算、双口径 LCOS、峰谷套利、容量电价与放电补偿、税前/税后/资本金 IRR、回收期与单因素敏感性分析。
+- `docs/index.html` —— 零依赖交互式 Web UI（支持直接双击本地打开或 GitHub Pages 部署）。
