@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Check Markdown files (no duplicate H1, LF endings)
+        run: |
+          python - <<'EOF'
+          import pathlib
+          import sys
+
+          errors = []
+          for path in sorted(pathlib.Path(".").rglob("*.md")):
+              if ".git" in path.parts:
+                  continue
+              raw = path.read_bytes()
+              if b"\r\n" in raw:
+                  errors.append(f"{path}: contains CRLF line endings")
+              text = raw.decode("utf-8")
+              in_fence = False
+              fence_marker = ""
+              h1_lines = []
+              for idx, line in enumerate(text.splitlines(), start=1):
+                  stripped = line.lstrip()
+                  if not in_fence and (stripped.startswith("```") or stripped.startswith("~~~")):
+                      in_fence = True
+                      fence_marker = stripped[:3]
+                      continue
+                  if in_fence and stripped.startswith(fence_marker):
+                      in_fence = False
+                      fence_marker = ""
+                      continue
+                  if not in_fence and line.startswith("# "):
+                      h1_lines.append((idx, line))
+              if len(h1_lines) > 1:
+                  errors.append(
+                      f"{path}: multiple H1 headings found -> "
+                      + ", ".join(f"L{n}: {t}" for n, t in h1_lines)
+                  )
+              elif len(h1_lines) == 0:
+                  errors.append(f"{path}: missing H1 heading")
+
+          if errors:
+              for err in errors:
+                  print(f"ERROR: {err}", file=sys.stderr)
+              sys.exit(1)
+          print("All Markdown checks passed.")
+          EOF
